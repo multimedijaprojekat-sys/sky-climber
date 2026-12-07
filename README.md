@@ -60,7 +60,7 @@ Projekat je pripremljen za Git: `.gitignore` izbacuje `Library/`, `Temp/`, `Logs
 1. Na [github.com](https://github.com) napravi novi **prazan** repozitorijum (npr. `sky-climber`), bez README-a.
 2. U folderu projekta:
    ```
-   git remote add origin https://github.com/multimedijaprojekat-sys/sky-climber.git
+   git remote add origin https://github.com/multimedijaprojekat-sys/projekat.git
    git push -u origin main
    ```
 3. Na GitHub-u: *Settings → Collaborators → Add people* i dodaj članove tima.
@@ -68,7 +68,7 @@ Projekat je pripremljen za Git: `.gitignore` izbacuje `Library/`, `Temp/`, `Logs
 ### Ostali članovi tima (na svom računaru)
 ```
 git lfs install
-git clone https://github.com/multimedijaprojekat-sys/sky-climber.git
+git clone https://github.com/multimedijaprojekat-sys/projekat.git
 ```
 Zatim u Unity Hub-u: *Add → Add project from disk* → izaberi kloniran folder (prvo otvaranje traje duže).
 
