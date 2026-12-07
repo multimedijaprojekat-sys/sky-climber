@@ -1,4 +1,5 @@
 using System.Collections;
+using System.Collections.Generic;
 using UnityEngine;
 using UnityEngine.InputSystem;
 using UnityEngine.SceneManagement;
@@ -6,9 +7,11 @@ using UnityEngine.SceneManagement;
 namespace SkyClimber
 {
     /// <summary>
-    /// Životi, kontrolne tačke, pad, pobeda, visina/rekord i HUD.
+    /// Endless režim: nema kraja, cilj je popeti se što više.
+    /// Životi, kontrolne tačke, pad, visina/rekord, skor i HUD.
     /// Pad ispod poslednje kontrolne tačke = gubi se život i vraća se na tačku.
-    /// Kad nestane života, igra počinje ispočetka.
+    /// Kad nestane života, igra je gotova (R = nova igra).
+    /// Skor = 1 poen po metru penjanja (najveća dostignuta visina) + 5 poena za svaku uhvaćenu muvu.
     /// </summary>
     public class GameManager : MonoBehaviour
     {
@@ -20,10 +23,10 @@ namespace SkyClimber
         public int maxLives = 3;
         [Tooltip("Koliko ispod kontrolne tačke igrač sme da padne pre nego što se vrati.")]
         public float fallLimit = 7f;
-        public float finishHeight = 66.5f;
 
-        const string BestKey = "SkyClimber_BestHeight";
-        const string BestTimeKey = "SkyClimber_BestTime";
+        const string BestScoreKey = "SkyClimber_BestScore";
+        const float PopupDuration = 1.2f;
+        const float PlayerHalfHeight = 0.45f;
 
         int lives;
         int checkpointIndex;
@@ -32,11 +35,22 @@ namespace SkyClimber
         float startY;
         float timer;
         float maxHeight;
-        float bestHeight;
-        bool won, gameOver, respawning;
+        bool gameOver, respawning;
+        int flyPoints;
+        int bestScore;
         string message;
         float messageTimer;
-        GUIStyle hudStyle, bigStyle, smallStyle, boxStyle;
+        GUIStyle hudStyle, bigStyle, smallStyle, boxStyle, popupStyle, barLabelStyle;
+
+        // Plutajući "+5" iznad uhvaćene muve
+        struct Popup { public Vector3 worldPos; public string text; public float time; }
+        readonly List<Popup> popups = new List<Popup>();
+
+        public bool IsPlaying => !gameOver;
+        /// <summary>Ukupan skor: metri (najveća visina) + poeni od muva.</summary>
+        public int Score => Mathf.FloorToInt(maxHeight) + flyPoints;
+        public int CheckpointIndex => checkpointIndex;
+        public float CheckpointY => checkpointY;
 
         void Awake()
         {
@@ -45,8 +59,8 @@ namespace SkyClimber
             respawnPoint = startPoint != null ? startPoint.position : player.transform.position;
             checkpointY = respawnPoint.y;
             startY = respawnPoint.y;
-            bestHeight = PlayerPrefs.GetFloat(BestKey, 0f);
-            ShowMessage("Popni se do zlatne platforme na vrhu!", 3f);
+            bestScore = PlayerPrefs.GetInt(BestScoreKey, 0);
+            ShowMessage("Penji se što više možeš!", 3f);
         }
 
         void OnDestroy()
@@ -60,7 +74,13 @@ namespace SkyClimber
             if (kb != null && kb.rKey.wasPressedThisFrame) RestartGame();
 
             if (messageTimer > 0f) messageTimer -= Time.deltaTime;
-            if (won || gameOver) return;
+            for (int i = popups.Count - 1; i >= 0; i--)
+            {
+                var p = popups[i];
+                p.time += Time.deltaTime;
+                if (p.time > PopupDuration) popups.RemoveAt(i); else popups[i] = p;
+            }
+            if (gameOver) return;
 
             timer += Time.deltaTime;
             float h = player.transform.position.y - startY;
@@ -72,7 +92,7 @@ namespace SkyClimber
 
         public void KillPlayer(string reason)
         {
-            if (won || gameOver || respawning) return;
+            if (gameOver || respawning) return;
             lives--;
             SaveBest();
             if (lives <= 0)
@@ -104,26 +124,22 @@ namespace SkyClimber
             respawnPoint = cp.SpawnPoint;
             checkpointY = cp.transform.position.y;
             ShowMessage($"Kontrolna tačka {cp.index} sačuvana!", 2f);
+            if (cameraFollow != null) cameraFollow.SetSkyStage(cp.index);
         }
 
-        public void Win()
+        public void AddScore(int amount, Vector3 worldPos)
         {
-            if (won || gameOver) return;
-            won = true;
-            maxHeight = Mathf.Max(maxHeight, finishHeight - startY);
-            player.ControlsEnabled = false;
-            SaveBest();
-            float bestTime = PlayerPrefs.GetFloat(BestTimeKey, 0f);
-            if (bestTime <= 0f || timer < bestTime) PlayerPrefs.SetFloat(BestTimeKey, timer);
-            PlayerPrefs.Save();
+            if (!IsPlaying) return;
+            flyPoints += amount;
+            popups.Add(new Popup { worldPos = worldPos, text = "+" + amount, time = 0f });
         }
 
         void SaveBest()
         {
-            if (maxHeight > bestHeight)
+            if (Score > bestScore)
             {
-                bestHeight = maxHeight;
-                PlayerPrefs.SetFloat(BestKey, bestHeight);
+                bestScore = Score;
+                PlayerPrefs.SetInt(BestScoreKey, bestScore);
                 PlayerPrefs.Save();
             }
         }
@@ -134,10 +150,41 @@ namespace SkyClimber
             SceneManager.LoadScene(SceneManager.GetActiveScene().buildIndex);
         }
 
-        void ShowMessage(string text, float seconds)
+        public void ShowMessage(string text, float seconds)
         {
             message = text;
             messageTimer = seconds;
+        }
+
+        // Najbliža sledeća zastavica iznad poslednje dostignute
+        Checkpoint NextCheckpoint()
+        {
+            Checkpoint best = null;
+            foreach (var cp in Checkpoint.All)
+            {
+                if (cp == null || cp.index <= checkpointIndex) continue;
+                if (best == null || cp.index < best.index) best = cp;
+            }
+            return best;
+        }
+
+        void DrawPopups(float scale)
+        {
+            var cam = cameraFollow != null ? cameraFollow.GetComponent<Camera>() : Camera.main;
+            if (cam == null) return;
+            foreach (var p in popups)
+            {
+                float u = p.time / PopupDuration;
+                Vector3 sp = cam.WorldToScreenPoint(p.worldPos + Vector3.up * (0.3f + u * 1.5f));
+                float x = sp.x / scale, y = (Screen.height - sp.y) / scale;
+                float size = 1f + 0.3f * Mathf.Sin(Mathf.Min(1f, u * 4f) * Mathf.PI); // malo "iskoči"
+                popupStyle.fontSize = Mathf.RoundToInt(40 * size);
+                GUI.color = new Color(0f, 0f, 0f, 0.6f * (1f - u));               // senka
+                GUI.Label(new Rect(x - 58, y - 28, 120, 60), p.text, popupStyle);
+                GUI.color = new Color(1f, 0.9f, 0.25f, 1f - u * u);
+                GUI.Label(new Rect(x - 60, y - 30, 120, 60), p.text, popupStyle);
+            }
+            GUI.color = Color.white;
         }
 
         static string FormatTime(float t) => $"{(int)(t / 60f):00}:{t % 60f:00.0}";
@@ -151,6 +198,8 @@ namespace SkyClimber
                 bigStyle = new GUIStyle(hudStyle) { fontSize = 56, alignment = TextAnchor.MiddleCenter };
                 smallStyle = new GUIStyle(hudStyle) { fontSize = 20, alignment = TextAnchor.MiddleCenter };
                 boxStyle = new GUIStyle(GUI.skin.box);
+                popupStyle = new GUIStyle(hudStyle) { fontSize = 40, alignment = TextAnchor.MiddleCenter };
+                barLabelStyle = new GUIStyle(hudStyle) { fontSize = 18, alignment = TextAnchor.MiddleRight };
             }
 
             float scale = Screen.height / 720f;
@@ -159,35 +208,48 @@ namespace SkyClimber
 
             // HUD
             GUI.Box(new Rect(10, 10, 300, 150), GUIContent.none, boxStyle);
-            float cur = Mathf.Max(0f, player.transform.position.y - startY);
-            GUI.Label(new Rect(22, 16, 290, 30), $"Visina: {cur:0.0} m  (max {maxHeight:0.0})", hudStyle);
-            GUI.Label(new Rect(22, 44, 290, 30), $"Rekord: {bestHeight:0.0} m", hudStyle);
+            GUI.color = new Color(1f, 0.9f, 0.3f);
+            GUI.Label(new Rect(22, 16, 290, 30), $"Skor: {Score}", hudStyle);
+            GUI.color = Color.white;
+            GUI.Label(new Rect(22, 44, 290, 30), $"Rekord: {Mathf.Max(Score, bestScore)}", hudStyle);
             GUI.Label(new Rect(22, 72, 290, 30), $"Životi: {Mathf.Max(0, lives)} / {maxLives}", hudStyle);
             GUI.Label(new Rect(22, 100, 290, 30), $"Vreme: {FormatTime(timer)}", hudStyle);
-            GUI.Label(new Rect(22, 128, 290, 30), $"Kontrolna tačka: {checkpointIndex}/3", hudStyle);
+            GUI.Label(new Rect(22, 128, 290, 30), $"Zastavice: {checkpointIndex}", hudStyle);
 
-            // Napredak do vrha
-            float progress = Mathf.Clamp01(cur / (finishHeight - startY));
+            DrawPopups(scale);
+
+            // Traka sa strane: koliko je ostalo do sledeće zastavice
+            var next = NextCheckpoint();
+            float progress = 0f, remaining = 0f;
+            if (next != null)
+            {
+                float feet = player.transform.position.y - PlayerHalfHeight;
+                float from = checkpointIndex > 0 ? checkpointY : startY - PlayerHalfHeight;
+                float to = next.transform.position.y;
+                progress = Mathf.Clamp01((feet - from) / Mathf.Max(0.01f, to - from));
+                remaining = Mathf.Max(0f, to - feet);
+            }
+            GUI.Label(new Rect(w - 260, 28, 240, 30), next != null ? $"Do zastavice: {remaining:0.0} m" : "Do zastavice: —", barLabelStyle);
             GUI.Box(new Rect(w - 40, 60, 20, 400), GUIContent.none);
-            GUI.color = new Color(1f, 0.84f, 0.2f);
+            GUI.color = new Color(0.3f, 0.9f, 0.4f);
             GUI.DrawTexture(new Rect(w - 37, 60 + 397 * (1f - progress), 14, 397 * progress), Texture2D.whiteTexture);
+            GUI.color = new Color(0.9f, 0.2f, 0.2f);
+            GUI.DrawTexture(new Rect(w - 44, 52, 28, 8), Texture2D.whiteTexture); // "zastavica" na vrhu trake
             GUI.color = Color.white;
 
-            GUI.Label(new Rect(0, h - 40, w, 30), "A - levo    D - desno    SPACE - skok    R - ispočetka", smallStyle);
+            GUI.Label(new Rect(0, h - 40, w, 30), "A - levo    D - desno    SPACE - skok    DESNI KLIK - uhvati muvu (+5)    R - ispočetka", smallStyle);
 
-            if (messageTimer > 0f && !won && !gameOver)
+            if (messageTimer > 0f && !gameOver)
                 GUI.Label(new Rect(0, 180, w, 40), message, smallStyle);
 
-            if (won || gameOver)
+            if (gameOver)
             {
                 GUI.color = new Color(0f, 0f, 0f, 0.6f);
                 GUI.DrawTexture(new Rect(0, 0, w, h), Texture2D.whiteTexture);
                 GUI.color = Color.white;
-                GUI.Label(new Rect(0, h / 2 - 120, w, 80), won ? "POBEDA!" : "KRAJ IGRE", bigStyle);
-                string info = won
-                    ? $"Stigao si do vrha za {FormatTime(timer)}   (najbolje: {FormatTime(PlayerPrefs.GetFloat(BestTimeKey, timer))})"
-                    : $"Ostao si bez života. Najveća visina: {maxHeight:0.0} m";
-                GUI.Label(new Rect(0, h / 2 - 20, w, 40), info, smallStyle);
+                GUI.Label(new Rect(0, h / 2 - 120, w, 80), "KRAJ IGRE", bigStyle);
+                GUI.Label(new Rect(0, h / 2 - 20, w, 40),
+                    $"Skor: {Score} (rekord {Mathf.Max(Score, bestScore)})   Zastavice: {checkpointIndex}   Vreme: {FormatTime(timer)}", smallStyle);
                 GUI.Label(new Rect(0, h / 2 + 30, w, 40), "Pritisni R za novu igru", smallStyle);
             }
         }

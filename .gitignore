@@ -48,3 +48,6 @@ crashlytics-build.properties
 .DS_Store
 Thumbs.db
 desktop.ini
+
+# Lokalni pregled zvuka (ne ide na Git)
+/SoundPreview/

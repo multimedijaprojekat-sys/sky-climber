@@ -28,6 +28,15 @@ namespace SkyClimber
         [Header("Vizuelno")]
         public Transform eyes;
 
+        public enum JumpSoundStyle { Arkadni, Realisticni }
+
+        [Header("Zvuk")]
+        [Tooltip("Ugrađeni zvuk skoka: Arkadni (8-bit \"blup + rrri-bit\", kao iz igrice) ili Realisticni (lepljivo \"thwip\" + kreket).")]
+        public JumpSoundStyle soundStyle = JumpSoundStyle.Arkadni;
+        [Tooltip("Sopstveni zvuk skoka (.wav/.mp3). Ako je postavljen, koristi se umesto ugrađenog.")]
+        public AudioClip jumpSound;
+        [Range(0f, 1f)] public float jumpVolume = 0.5f;
+
         public bool ControlsEnabled { get; set; } = true;
         public bool IsGrounded { get; private set; }
 
@@ -42,12 +51,29 @@ namespace SkyClimber
         float lastJumpPressedTime = -10f;
         bool jumpReleased;
         MovingPlatform currentPlatform;
+        AudioSource audioSource;
 
         void Awake()
         {
             rb = GetComponent<Rigidbody2D>();
             col = GetComponent<BoxCollider2D>();
             groundFilter = new ContactFilter2D { useTriggers = false };
+
+            audioSource = GetComponent<AudioSource>();
+            if (audioSource == null) audioSource = gameObject.AddComponent<AudioSource>();
+            audioSource.playOnAwake = false;
+            audioSource.spatialBlend = 0f; // 2D zvuk
+            if (jumpSound == null)
+                jumpSound = soundStyle == JumpSoundStyle.Arkadni
+                    ? FrogSoundSynth.CreateArcadeFrogJump()
+                    : FrogSoundSynth.CreateFrogJump();
+        }
+
+        void PlayJumpSound()
+        {
+            if (jumpSound == null || audioSource == null) return;
+            audioSource.pitch = Random.Range(0.95f, 1.05f); // svaki skok malo drugačiji
+            audioSource.PlayOneShot(jumpSound, jumpVolume);
         }
 
         void Update()
@@ -93,6 +119,7 @@ namespace SkyClimber
                 lastGroundedTime = -10f;
                 IsGrounded = false;
                 jumped = true;
+                PlayJumpSound();
             }
 
             if (jumpReleased && !jumped && vel.y > 0f)

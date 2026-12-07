@@ -1,9 +1,13 @@
 # Sky Climber – 2D platformska igra (Unity)
 
-Igrač upravlja likom čiji je cilj da stigne što više, skačući i penjući se po platformama:
-statične, pokretne (horizontalno/vertikalno) i platforme koje padaju, uz šiljke i testere.
-Pad ispod kontrolne tačke vraća igrača na nju (gubi se život). Kad nestane života, igra počinje ispočetka.
-Cilj je zlatna završna platforma na vrhu.
+**Endless režim** – nema kraja: cilj je skupiti što više poena.
+**Skor = 1 poen po metru penjanja + 5 poena za svaku uhvaćenu muvu.**
+Prva 3 nivoa su ručno napravljena (statične, pokretne i platforme koje padaju, šiljci, testere),
+a iznad njih se nivo pravi beskonačno dok se penješ – što više, to teže.
+Na svakoj zastavici (kontrolnoj tački) nebo menja boju (dan → zalazak → sumrak → noć → ...).
+Pad ispod zastavice vraća igrača na nju (gubi se život). Kad nestane života – kraj igre.
+Traka sa desne strane pokazuje koliko je ostalo do sledeće zastavice.
+Posle drugog nivoa povremeno prelete muve s jedne strane ekrana na drugu; desni klik na muvu = nestane i dobija se **+5** poena.
 
 ## Kontrole
 
@@ -12,6 +16,7 @@ Cilj je zlatna završna platforma na vrhu.
 | **A** | kretanje levo |
 | **D** | kretanje desno |
 | **SPACE** | skok |
+| **Desni klik miša** | uhvati muvu (+5 poena) |
 | **R** | nova igra |
 
 ## Verzija Unity-ja
@@ -28,19 +33,21 @@ Cilj je zlatna završna platforma na vrhu.
 
 ```
 Assets/SkyClimber/Scripts/   – igra (PlayerController, MovingPlatform, FallingPlatform,
-                               Hazard, Rotator, Checkpoint, FinishZone, CameraFollow, GameManager)
+                               Hazard, Rotator, Checkpoint, CameraFollow, GameManager, Fly, FlySpawner,
+                               FrogSoundSynth, LevelPieces, EndlessLevelGenerator)
 Assets/SkyClimber/Editor/    – LevelBuilder (pravi ceo nivo jednim klikom)
 Assets/SkyClimber/Art/       – generisani sprajtovi i fizički materijal
 Assets/Scenes/SkyClimber.unity – glavna scena
 ```
 
-Nivo ima 4 dela i 3 kontrolne tačke:
+Ručno napravljena 3 nivoa (sa 3 zastavice), zatim beskonačni deo (`EndlessLevelGenerator`):
 1. statične platforme,
 2. pokretne platforme, šiljci i platforme koje padaju,
 3. pokretne testere,
-4. finale sa svim preprekama i zlatnom platformom na vrhu.
+4. ∞ – nasumično generisane platforme i prepreke, zastavica na svakih 8 platformi.
 
-Parametri (brzina, visina skoka, broj života…) se menjaju u Inspector-u na objektima *Player* i *GameManager*.
+Parametri se menjaju u Inspector-u: *Player* (brzina, skok, zvuk), *GameManager* (životi),
+*EndlessLevelGenerator* (težina, razmak zastavica), *FlySpawner* (muve).
 
 ---
 
@@ -53,7 +60,7 @@ Projekat je pripremljen za Git: `.gitignore` izbacuje `Library/`, `Temp/`, `Logs
 1. Na [github.com](https://github.com) napravi novi **prazan** repozitorijum (npr. `sky-climber`), bez README-a.
 2. U folderu projekta:
    ```
-   git remote add origin https://github.com/KORISNIK/sky-climber.git
+   git remote add origin https://github.com/multimedijaprojekat-sys/sky-climber.git
    git push -u origin main
    ```
 3. Na GitHub-u: *Settings → Collaborators → Add people* i dodaj članove tima.
@@ -61,7 +68,7 @@ Projekat je pripremljen za Git: `.gitignore` izbacuje `Library/`, `Temp/`, `Logs
 ### Ostali članovi tima (na svom računaru)
 ```
 git lfs install
-git clone https://github.com/KORISNIK/sky-climber.git
+git clone https://github.com/multimedijaprojekat-sys/sky-climber.git
 ```
 Zatim u Unity Hub-u: *Add → Add project from disk* → izaberi kloniran folder (prvo otvaranje traje duže).
 
