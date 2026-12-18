@@ -61,6 +61,7 @@ namespace SkyClimber
         {
             var go = Box("Wall", parent, new Vector2(x, centerY), new Vector2(1.5f, height), WallColor, 1);
             go.AddComponent<BoxCollider2D>();
+            PlatformSkin.ApplyWall(go); // izgled stabla (samo grafika)
             return go;
         }
 
@@ -69,6 +70,10 @@ namespace SkyClimber
             var go = Box(name, parent, new Vector2(x, topY - 0.25f), new Vector2(width, 0.5f), body, 1);
             go.AddComponent<BoxCollider2D>();
             Child(go, "Top", new Vector2(0f, 0.4f), new Vector2(1f, 0.2f), top, 2);
+
+            // Novi izgled: zelena traka + nasumični žbunovi i lijane (vidi PlatformSkin)
+            if (PlatformSkin.ApplyBase(go) && Application.isPlaying)
+                go.AddComponent<PlatformDecor>();
             return go;
         }
 
@@ -142,6 +147,7 @@ namespace SkyClimber
             t2.transform.rotation = Quaternion.Euler(0f, 0f, 45f);
             Box("Blade", visual.transform, pos, new Vector2(d * 0.85f, d * 0.85f), Metal, 5, Circle);
             Box("Hub", visual.transform, pos, new Vector2(d * 0.25f, d * 0.25f), new Color(0.3f, 0.3f, 0.3f), 6, Circle);
+            PlatformSkin.ApplySaw(go); // izgled testere iz Aseprite-a (okreće se preko Rotator-a)
             return go;
         }
 

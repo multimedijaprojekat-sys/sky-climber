@@ -71,7 +71,7 @@ namespace SkyClimber
         void Update()
         {
             var kb = Keyboard.current;
-            if (kb != null && kb.rKey.wasPressedThisFrame) RestartGame();
+            if (kb != null && kb.rKey.wasPressedThisFrame && !GameMenu.IsOpen) RestartGame();
 
             if (messageTimer > 0f) messageTimer -= Time.deltaTime;
             for (int i = popups.Count - 1; i >= 0; i--)
@@ -127,11 +127,11 @@ namespace SkyClimber
             if (cameraFollow != null) cameraFollow.SetSkyStage(cp.index);
         }
 
-        public void AddScore(int amount, Vector3 worldPos)
+        public void AddScore(int amount, Vector3 worldPos, string text = null)
         {
             if (!IsPlaying) return;
             flyPoints += amount;
-            popups.Add(new Popup { worldPos = worldPos, text = "+" + amount, time = 0f });
+            popups.Add(new Popup { worldPos = worldPos, text = text ?? "+" + amount, time = 0f });
         }
 
         void SaveBest()
@@ -147,6 +147,7 @@ namespace SkyClimber
         public void RestartGame()
         {
             SaveBest();
+            GameMenu.SkipNextMainMenu(); // nova igra kreće odmah, bez glavnog menija
             SceneManager.LoadScene(SceneManager.GetActiveScene().buildIndex);
         }
 
@@ -180,9 +181,9 @@ namespace SkyClimber
                 float size = 1f + 0.3f * Mathf.Sin(Mathf.Min(1f, u * 4f) * Mathf.PI); // malo "iskoči"
                 popupStyle.fontSize = Mathf.RoundToInt(40 * size);
                 GUI.color = new Color(0f, 0f, 0f, 0.6f * (1f - u));               // senka
-                GUI.Label(new Rect(x - 58, y - 28, 120, 60), p.text, popupStyle);
+                GUI.Label(new Rect(x - 118, y - 28, 240, 60), p.text, popupStyle);
                 GUI.color = new Color(1f, 0.9f, 0.25f, 1f - u * u);
-                GUI.Label(new Rect(x - 60, y - 30, 120, 60), p.text, popupStyle);
+                GUI.Label(new Rect(x - 120, y - 30, 240, 60), p.text, popupStyle);
             }
             GUI.color = Color.white;
         }
@@ -237,7 +238,7 @@ namespace SkyClimber
             GUI.DrawTexture(new Rect(w - 44, 52, 28, 8), Texture2D.whiteTexture); // "zastavica" na vrhu trake
             GUI.color = Color.white;
 
-            GUI.Label(new Rect(0, h - 40, w, 30), "A - levo    D - desno    SPACE - skok    DESNI KLIK - uhvati muvu (+5)    R - ispočetka", smallStyle);
+            GUI.Label(new Rect(0, h - 40, w, 30), "A - levo    D - desno    SPACE - skok    DESNI KLIK - uhvati muvu    R - ispočetka    ESC - pauza", smallStyle);
 
             if (messageTimer > 0f && !gameOver)
                 GUI.Label(new Rect(0, 180, w, 40), message, smallStyle);

@@ -202,20 +202,7 @@ namespace SkyClimber.EditorTools
 
         static void Decorate()
         {
-            var deco = new GameObject("Clouds").transform;
-            var rnd = new System.Random(7);
-            for (int i = 0; i < 20; i++)
-            {
-                float x = (float)(rnd.NextDouble() * 24 - 12);
-                float y = (float)(rnd.NextDouble() * 62 - 2);
-                var cloud = new GameObject("Cloud").transform;
-                cloud.SetParent(deco, false);
-                float size = 0.8f + (float)rnd.NextDouble() * 1.2f;
-                var c = new Color(1f, 1f, 1f, 0.35f + (float)rnd.NextDouble() * 0.3f);
-                Box("Puff", cloud, new Vector2(x, y), new Vector2(size * 2f, size), c, -10, Circle);
-                Box("Puff", cloud, new Vector2(x - size * 0.8f, y - size * 0.15f), new Vector2(size * 1.4f, size * 0.8f), c, -10, Circle);
-                Box("Puff", cloud, new Vector2(x + size * 0.8f, y - size * 0.15f), new Vector2(size * 1.4f, size * 0.8f), c, -10, Circle);
-            }
+            // Oblaci su uklonjeni – ne idu uz pozadinu sa šumom (BackgroundImage).
         }
 
         static PlayerController BuildPlayer(Vector3 pos, PhysicsMaterial2D mat)

@@ -184,21 +184,7 @@ namespace SkyClimber
             float h = 20f;
             Add(LevelPieces.Wall(root, -wallX, wallTop + h / 2f, h));
             Add(LevelPieces.Wall(root, wallX, wallTop + h / 2f, h));
-
-            // Par oblaka u pozadini
-            for (int i = 0; i < 3; i++)
-            {
-                var cloud = new GameObject("Cloud").transform;
-                cloud.SetParent(root, false);
-                cloud.position = new Vector3(Random.Range(-12f, 12f), wallTop + Random.Range(0f, h), 0f);
-                float size = Random.Range(0.8f, 2f);
-                var c = new Color(1f, 1f, 1f, Random.Range(0.35f, 0.65f));
-                Vector2 p = cloud.position;
-                LevelPieces.Box("Puff", cloud, p, new Vector2(size * 2f, size), c, -10, LevelPieces.Circle);
-                LevelPieces.Box("Puff", cloud, p + new Vector2(-size * 0.8f, -size * 0.15f), new Vector2(size * 1.4f, size * 0.8f), c, -10, LevelPieces.Circle);
-                LevelPieces.Box("Puff", cloud, p + new Vector2(size * 0.8f, -size * 0.15f), new Vector2(size * 1.4f, size * 0.8f), c, -10, LevelPieces.Circle);
-                Add(cloud.gameObject);
-            }
+            // (Oblaci su uklonjeni – ne idu uz pozadinu sa šumom.)
 
             wallTop += h;
         }

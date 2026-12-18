@@ -33,7 +33,7 @@ namespace SkyClimber
         [Header("Zvuk")]
         [Tooltip("Ugrađeni zvuk skoka: Arkadni (8-bit \"blup + rrri-bit\", kao iz igrice) ili Realisticni (lepljivo \"thwip\" + kreket).")]
         public JumpSoundStyle soundStyle = JumpSoundStyle.Arkadni;
-        [Tooltip("Sopstveni zvuk skoka (.wav/.mp3). Ako je postavljen, koristi se umesto ugrađenog.")]
+        [Tooltip("Sopstveni zvuk skoka (.wav/.mp3). Ako je prazno, koriste se kreketi iz Resources/Audio (frog_jump_0, 1, 2), a ako ni njih nema, ugrađeni zvuk.")]
         public AudioClip jumpSound;
         [Range(0f, 1f)] public float jumpVolume = 0.5f;
 
@@ -52,6 +52,7 @@ namespace SkyClimber
         bool jumpReleased;
         MovingPlatform currentPlatform;
         AudioSource audioSource;
+        AudioClip[] jumpClips; // jedan se nasumično bira pri svakom skoku
 
         void Awake()
         {
@@ -63,23 +64,38 @@ namespace SkyClimber
             if (audioSource == null) audioSource = gameObject.AddComponent<AudioSource>();
             audioSource.playOnAwake = false;
             audioSource.spatialBlend = 0f; // 2D zvuk
-            if (jumpSound == null)
-                jumpSound = soundStyle == JumpSoundStyle.Arkadni
+            if (jumpSound != null) jumpClips = new[] { jumpSound };
+            else jumpClips = LoadJumpClips();
+            if (jumpClips.Length == 0)
+                jumpClips = new[] { soundStyle == JumpSoundStyle.Arkadni
                     ? FrogSoundSynth.CreateArcadeFrogJump()
-                    : FrogSoundSynth.CreateFrogJump();
+                    : FrogSoundSynth.CreateFrogJump() };
+        }
+
+        // Kreketi iz Resources/Audio: frog_jump_0, frog_jump_1, ...
+        static AudioClip[] LoadJumpClips()
+        {
+            var list = new List<AudioClip>();
+            for (int i = 0; ; i++)
+            {
+                var c = Resources.Load<AudioClip>("Audio/frog_jump_" + i);
+                if (c == null) break;
+                list.Add(c);
+            }
+            return list.ToArray();
         }
 
         void PlayJumpSound()
         {
-            if (jumpSound == null || audioSource == null) return;
+            if (jumpClips == null || jumpClips.Length == 0 || audioSource == null) return;
             audioSource.pitch = Random.Range(0.95f, 1.05f); // svaki skok malo drugačiji
-            audioSource.PlayOneShot(jumpSound, jumpVolume);
+            audioSource.PlayOneShot(jumpClips[Random.Range(0, jumpClips.Length)], jumpVolume);
         }
 
         void Update()
         {
             var kb = Keyboard.current;
-            if (!ControlsEnabled || kb == null)
+            if (!ControlsEnabled || kb == null || GameMenu.IsOpen) // meni otvoren = tasteri ne pomeraju žabu
             {
                 moveInput = 0f;
                 return;

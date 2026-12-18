@@ -20,17 +20,23 @@ namespace SkyClimber
 
         void Awake()
         {
+            CollectRenderers();
+            col = GetComponent<Collider2D>();
+            startPos = transform.position;
+        }
+
+        void CollectRenderers()
+        {
             renderers = GetComponentsInChildren<SpriteRenderer>();
             startColors = new Color[renderers.Length];
             for (int i = 0; i < renderers.Length; i++) startColors[i] = renderers[i].color;
-            col = GetComponent<Collider2D>();
-            startPos = transform.position;
         }
 
         public void Trigger()
         {
             if (triggered) return;
             triggered = true;
+            CollectRenderers(); // ukras (žbunovi, lijane) se dodaje posle Awake, pa ga ovde uključujemo
             StartCoroutine(FallRoutine());
         }
 
