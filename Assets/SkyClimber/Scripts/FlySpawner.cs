@@ -5,10 +5,6 @@ using UnityEngine.InputSystem;
 
 namespace SkyClimber
 {
-    /// <summary>
-    /// Pravi muve sa ivica ekrana i obrađuje hvatanje: DESNI KLIK miša na muvu = +5 poena.
-    /// Muve se pojavljuju tek kad igrač pređe drugi nivo (stigne do 2. zastavice).
-    /// </summary>
     public class FlySpawner : MonoBehaviour
     {
         public Sprite circleSprite;
@@ -100,7 +96,7 @@ namespace SkyClimber
         void TryCatch(Vector2 point)
         {
             if (frog == null) frog = Object.FindAnyObjectByType<FrogVisual>();
-            if (frog != null && frog.IsEating) return; // jezik još nije vratio prethodnu muvu u usta
+            if (frog != null && frog.IsEating) return; 
 
             Fly best = null;
             float bestDist = catchRadius;
@@ -115,18 +111,16 @@ namespace SkyClimber
             Vector3 pos = best.transform.position;
             flies.Remove(best);
 
-            // Žaba isplazi jezik do muve; poeni i zvuk tek kad je muva u ustima
             if (frog != null && frog.CanUseTongue)
             {
                 var fly = best;
                 fly.targeted = true;
                 frog.PlayTongue(fly.transform,
-                    () => { if (fly != null) fly.caught = true; PlayCatchSound(); }, // "slurp" dok jezik vuče muvu
+                    () => { if (fly != null) fly.caught = true; PlayCatchSound(); }, 
                     mouth => Eat(fly, mouth, 0.35f, false));
                 return;
             }
 
-            // Bez slika jezika: muva nestaje odmah (stari način)
             Eat(best, pos, 0.9f, true);
         }
 
@@ -137,7 +131,6 @@ namespace SkyClimber
             StartCoroutine(Splat(pos, puffSize));
             if (sound) PlayCatchSound();
 
-            // Kombo: muva pojedena brzo posle prethodne vredi više
             combo = Time.time - lastEatTime <= comboWindow ? combo + 1 : 1;
             lastEatTime = Time.time;
             int points = (golden ? goldenPoints : pointsPerFly) + comboBonus * (combo - 1);
@@ -165,7 +158,6 @@ namespace SkyClimber
             float halfW = halfH * cam.aspect;
             Vector2 c = cam.transform.position;
 
-            // Pojavi se malo van leve ili desne ivice i preleti na drugu stranu
             int dir = Random.value < 0.5f ? 1 : -1;
             var pos = new Vector2(c.x - dir * (halfW + 0.5f), c.y + Random.Range(-halfH, halfH) * 0.6f);
 
@@ -173,7 +165,6 @@ namespace SkyClimber
             go.transform.position = pos;
             var fly = go.AddComponent<Fly>();
 
-            // Animirana muva iz Resources/Fly (fly_0..4); ako slike ne postoje, pravi se stara muva od krugova
             if (flyFrames == null) flyFrames = LoadFlyFrames("Fly/fly_");
             if (goldFrames == null) goldFrames = LoadFlyFrames("FlyGold/fly_gold_");
             bool golden = goldFrames.Length > 0 && Random.value < goldenChance;
@@ -232,7 +223,6 @@ namespace SkyClimber
             return go.transform;
         }
 
-        // Mali "puf" kad se muva uhvati
         IEnumerator Splat(Vector3 pos, float size)
         {
             var go = new GameObject("Splat");

@@ -2,11 +2,6 @@ using UnityEngine;
 
 namespace SkyClimber
 {
-    /// <summary>
-    /// Delovi nivoa (platforme, šiljci, testere, zastavice, zidovi).
-    /// Koristi ih i LevelBuilder (u editoru) i EndlessLevelGenerator (beskonačni nivo u igri).
-    /// Pre upotrebe pozvati Setup(...) sa sprajtovima.
-    /// </summary>
     public static class LevelPieces
     {
         public static Sprite Square, Circle, Triangle;
@@ -43,7 +38,6 @@ namespace SkyClimber
             return go;
         }
 
-        // Dete u lokalnim koordinatama roditelja (roditelj je skaliran na veličinu platforme)
         public static void Child(GameObject parent, string name, Vector2 localPos, Vector2 localScale, Color color, int order)
         {
             var go = new GameObject(name);
@@ -71,7 +65,6 @@ namespace SkyClimber
             go.AddComponent<BoxCollider2D>();
             Child(go, "Top", new Vector2(0f, 0.4f), new Vector2(1f, 0.2f), top, 2);
 
-            // Novi izgled: zelena traka + nasumični žbunovi i lijane (vidi PlatformSkin)
             if (PlatformSkin.ApplyBase(go) && Application.isPlaying)
                 go.AddComponent<PlatformDecor>();
             return go;
@@ -147,7 +140,7 @@ namespace SkyClimber
             t2.transform.rotation = Quaternion.Euler(0f, 0f, 45f);
             Box("Blade", visual.transform, pos, new Vector2(d * 0.85f, d * 0.85f), Metal, 5, Circle);
             Box("Hub", visual.transform, pos, new Vector2(d * 0.25f, d * 0.25f), new Color(0.3f, 0.3f, 0.3f), 6, Circle);
-            PlatformSkin.ApplySaw(go); // izgled testere iz Aseprite-a (okreće se preko Rotator-a)
+            PlatformSkin.ApplySaw(go); 
             return go;
         }
 

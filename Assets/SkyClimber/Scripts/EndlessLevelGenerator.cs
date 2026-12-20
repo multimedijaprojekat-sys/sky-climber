@@ -3,11 +3,6 @@ using UnityEngine;
 
 namespace SkyClimber
 {
-    /// <summary>
-    /// Beskonačni (endless) nivo: iznad ručno napravljenog dela stalno pravi nove platforme,
-    /// prepreke i zastavice dok se igrač penje, a briše ono što je ostalo daleko ispod.
-    /// Što se ide više, to je teže (uže platforme, više pokretnih, šiljaka i testera).
-    /// </summary>
     public class EndlessLevelGenerator : MonoBehaviour
     {
         [Header("Sprajtovi")]
@@ -76,7 +71,6 @@ namespace SkyClimber
             float gap = Random.Range(2.1f, 2.6f);
             float top = lastTop + gap;
 
-            // Zastavica (kontrolna tačka) na široj, sigurnoj platformi
             if (sinceCheckpoint > platformsPerCheckpoint)
             {
                 float w = 4.5f;
@@ -91,7 +85,6 @@ namespace SkyClimber
             float d = Difficulty;
             float width = Random.Range(Mathf.Lerp(2.8f, 2.0f, d), Mathf.Lerp(3.6f, 2.7f, d));
 
-            // Verovatnoće tipova (sa visinom ima više opasnih)
             float wStatic = Mathf.Lerp(4f, 1.5f, d);
             float wMovingH = 1.5f;
             float wMovingV = 1f;
@@ -112,8 +105,8 @@ namespace SkyClimber
                 width = 2.5f;
                 float x = NextX(width);
                 float range = Random.Range(2.5f, 4.5f);
-                float dir = x > 0f ? -1f : 1f; // pomera se ka sredini da ne udari u zid
-                range = Mathf.Min(range, innerEdge - width / 2f + Mathf.Abs(x)); // da ne prođe kroz suprotni zid
+                float dir = x > 0f ? -1f : 1f; 
+                range = Mathf.Min(range, innerEdge - width / 2f + Mathf.Abs(x)); 
                 Add(LevelPieces.Moving(root, x, top, width, new Vector2(dir * range, 0f), Random.Range(1.8f, Mathf.Lerp(2.5f, 3.5f, d))));
                 Advance(top, x, width);
             }
@@ -123,7 +116,7 @@ namespace SkyClimber
                 float x = NextX(width);
                 float rise = Random.Range(3f, 4.5f);
                 Add(LevelPieces.Moving(root, x, top, width, new Vector2(0f, rise), Random.Range(1.6f, 2.4f)));
-                Advance(top + rise, x, width);   // sledeća platforma se gleda od gornjeg položaja
+                Advance(top + rise, x, width);  
             }
             else if ((r -= wFalling) < 0f)
             {
@@ -137,7 +130,6 @@ namespace SkyClimber
                 width = 3.4f;
                 float x = NextX(width);
                 Add(LevelPieces.Platform(root, x, top, width));
-                // Šiljci na daljoj strani (igrač doskoči na bližu stranu)
                 float side = Mathf.Sign(x - lastX);
                 if (side == 0f) side = 1f;
                 Add(LevelPieces.Spikes(root, x + side * (width / 2f - 0.5f), top, 2));
@@ -155,7 +147,6 @@ namespace SkyClimber
             }
         }
 
-        // Bira x tako da je razmak od prethodne platforme preskočiv i da je platforma između zidova
         float NextX(float width)
         {
             float d = Difficulty;
@@ -191,7 +182,6 @@ namespace SkyClimber
 
         void Add(GameObject go) => spawned.Add(go);
 
-        // Briše delove koji su daleko ispod poslednje zastavice (igrač se tu više ne vraća)
         void Cleanup()
         {
             var gm = GameManager.Instance;

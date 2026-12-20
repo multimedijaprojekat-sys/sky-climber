@@ -3,19 +3,8 @@ using UnityEngine.InputSystem;
 
 namespace SkyClimber
 {
-    /// <summary>
-    /// Zamenjuje izgled igrača (roze kvadrat sa očima) animiranom žabom.
-    /// Idle: Resources/FrogIdle (frog_idle_0..4), skok: Resources/FrogJump (frog_jump_0..10),
-    /// jezik (kad uhvati muvu): Resources/FrogTongue (frog_tongue_0..8 + tongue_body i tongue_tip).
-    /// Jezik se crta iz koda: izleti iz usta do muve, zalepi je i uvuče u usta.
-    /// Sam se dodaje na igrača kada se scena učita, pa ne treba ništa podešavati u sceni.
-    ///
-    /// Skok je vezan za fiziku, a ne samo za vreme, da bi slika pratila stvarni skok:
-    ///   ispružena (6) dok se brzo penje -> let pri vrhu skoka (7) -> spuštanje dok pada (8) -> doskok (9, 10) -> idle.
-    /// </summary>
     public class FrogVisual : MonoBehaviour
     {
-        // Trajanje svake sličice u sekundama (iz Aseprite fajlova)
         public float[] idleDurations = { 0.30f, 0.12f, 0.175f, 0.12f, 0.30f };
         public float[] jumpDurations = { 0.075f, 0.075f, 0.075f, 0.075f, 0.075f, 0.075f, 0.095f, 0.10f, 0.115f, 0.12f, 0.10f };
         public float[] tongueDurations = { 0.10f, 0.08f, 0.09f, 0.11f, 0.20f, 0.11f, 0.09f, 0.08f, 0.10f };
@@ -29,7 +18,6 @@ namespace SkyClimber
         [Tooltip("Dok se žaba penje brže od ovoga, prikazuje se ispružena sličica. Veći broj = kraće ispružena.")]
         public float stretchSpeed = 5f;
 
-        // Brojevi sličica iz animacije skoka
         const int LaunchFrame = 6, RiseFrame = 7, FallFrame = 8, LandFrame = 9, RecoverFrame = 10;
 
         enum State { Idle, Air, Land }
@@ -45,12 +33,11 @@ namespace SkyClimber
         float timer;
         float airTime;
 
-        // Jezik: otvori usta -> jezik leti do muve -> vraća muvu -> zatvori usta
         enum TonguePhase { None, Open, Out, Back, Close }
-        const int MouthOpenFrame = 3, CloseFirstFrame = 5;     // sličica 4 je crtež sa jezikom, jezik sada crta kod
-        const float Px = 1f / FrogPixels;                      // jedan piksel crteža u jedinicama
+        const int MouthOpenFrame = 3, CloseFirstFrame = 5;     
+        const float Px = 1f / FrogPixels;                     
         const int FrogPixels = 24;
-        static readonly Vector2 MouthPx = new Vector2(5f, 7.5f); // usta u odnosu na noge žabe (u pikselima)
+        static readonly Vector2 MouthPx = new Vector2(5f, 7.5f);
 
         TonguePhase tonguePhase = TonguePhase.None;
         int tongueFrame;
@@ -61,7 +48,6 @@ namespace SkyClimber
         System.Action onGrab;
         System.Action<Vector3> onEaten;
 
-        /// <summary>Jezik je napolju ili još vuče muvu: druga muva ne može da se uhvati dok ova nije u ustima.</summary>
         public bool IsEating => tonguePhase == TonguePhase.Open || tonguePhase == TonguePhase.Out || tonguePhase == TonguePhase.Back;
         public bool CanUseTongue => enabled && tongue != null && tongue[tongue.Length - 1] != null && tongueBodySprite != null;
 
@@ -88,10 +74,6 @@ namespace SkyClimber
             if (!BuildVisual()) enabled = false;
         }
 
-        /// <summary>
-        /// Pravi (ili pronalazi) dete "Frog" sa sprajtom žabe i sakriva stari izgled (Body + oči).
-        /// Poziva se u igri, a i iz editora (SkyClimberSceneSetup), da bi žaba bila sačuvana u sceni.
-        /// </summary>
         public bool BuildVisual()
         {
             idle = LoadFrames("FrogIdle", "frog_idle_", idleDurations.Length);
@@ -107,7 +89,6 @@ namespace SkyClimber
 
             var frogT = transform.Find("Frog");
 
-            // Sakrij stari izgled, ali zadrži materijal koji igra koristi
             Material mat = null;
             foreach (var old in GetComponentsInChildren<SpriteRenderer>(true))
             {
@@ -123,7 +104,7 @@ namespace SkyClimber
             }
             var col = GetComponent<BoxCollider2D>();
             float bottom = col != null ? col.offset.y - col.size.y / 2f : -0.45f;
-            frogT.localPosition = new Vector3(0f, bottom, 0f); // noge na dnu kolajdera
+            frogT.localPosition = new Vector3(0f, bottom, 0f); 
 
             sr = frogT.GetComponent<SpriteRenderer>();
             if (sr == null) sr = frogT.gameObject.AddComponent<SpriteRenderer>();
@@ -147,10 +128,9 @@ namespace SkyClimber
             switch (state)
             {
                 case State.Idle:
-                    // Skok (brzo penjanje) ili pad sa ivice malo duži od trenutka
                     if (!grounded && (vy > 1f || airTime > 0.1f))
                     {
-                        if (vy > 1f) SpawnDust(); // skok (pad sa ivice nema prašinu)
+                        if (vy > 1f) SpawnDust(); 
                         state = State.Air;
                         timer = 0f;
                         UpdateAir(vy);
@@ -164,7 +144,7 @@ namespace SkyClimber
                 case State.Air:
                     if (grounded)
                     {
-                        SpawnDust(); // doskok
+                        SpawnDust(); 
                         state = State.Land;
                         frame = LandFrame;
                         timer = 0f;
@@ -179,7 +159,7 @@ namespace SkyClimber
                     break;
 
                 case State.Land:
-                    if (!grounded && vy > 1f) // novi skok odmah po doskoku
+                    if (!grounded && vy > 1f) 
                     {
                         SpawnDust();
                         state = State.Air;
@@ -200,10 +180,6 @@ namespace SkyClimber
             UpdateFacing();
         }
 
-        /// <summary>
-        /// Pokreće jezik ka meti (muvi). Poziva ga FlySpawner kada igrač klikne na muvu.
-        /// grab: jezik je dohvatio muvu. eaten: muva je u ustima (dobija mesto usta).
-        /// </summary>
         public void PlayTongue(Transform target, System.Action grab, System.Action<Vector3> eaten)
         {
             if (!CanUseTongue || target == null) return;
@@ -220,13 +196,12 @@ namespace SkyClimber
             Show(tongue[0]);
         }
 
-        // Vraća true dok jezik radi (tada se ostale animacije ne menjaju)
         bool UpdateTongue(bool grounded)
         {
             float dt = Time.deltaTime;
             switch (tonguePhase)
             {
-                case TonguePhase.Open: // usta se otvaraju (sličice 0-3)
+                case TonguePhase.Open: 
                     FaceTarget();
                     if (StepFrames(dt, MouthOpenFrame + 1))
                     {
@@ -236,7 +211,7 @@ namespace SkyClimber
                     Show(tongue[Mathf.Min(tongueFrame, MouthOpenFrame)]);
                     break;
 
-                case TonguePhase.Out: // jezik leti do muve i prati je
+                case TonguePhase.Out:
                 {
                     Show(tongue[MouthOpenFrame]);
                     if (tongueTarget == null) { tonguePhase = TonguePhase.Back; break; }
@@ -256,7 +231,7 @@ namespace SkyClimber
                     break;
                 }
 
-                case TonguePhase.Back: // jezik se vraća i vuče muvu u usta
+                case TonguePhase.Back: 
                 {
                     Show(tongue[MouthOpenFrame]);
                     Vector3 mouth = MouthPosition();
@@ -278,7 +253,7 @@ namespace SkyClimber
                     break;
                 }
 
-                case TonguePhase.Close: // usta se zatvaraju (sličice 5-8)
+                case TonguePhase.Close: 
                     if (StepFrames(dt, tongue.Length))
                     {
                         tonguePhase = TonguePhase.None;
@@ -293,7 +268,6 @@ namespace SkyClimber
             return true;
         }
 
-        // Pomera sličice jezika; vraća true kada se stigne do sličice "end"
         bool StepFrames(float dt, int end)
         {
             tongueTimer += dt;
@@ -336,7 +310,7 @@ namespace SkyClimber
             var r = part.AddComponent<SpriteRenderer>();
             r.sprite = sprite;
             r.sharedMaterial = sr.sharedMaterial;
-            r.sortingOrder = sortingOrder + 1; // ispred žabe, iza muve
+            r.sortingOrder = sortingOrder + 1; 
             return part.transform;
         }
 
@@ -349,12 +323,11 @@ namespace SkyClimber
             tongueRoot.rotation = Quaternion.Euler(0f, 0f, Mathf.Atan2(tongueDir.y, tongueDir.x) * Mathf.Rad2Deg);
             float tipLen = Mathf.Min(tongueLength, 2f * Px);
             float bodyLen = tongueLength - tipLen;
-            tongueBody.localScale = new Vector3(bodyLen / Px, 1f, 1f);          // telo je 1 px, pa se razvlači
+            tongueBody.localScale = new Vector3(bodyLen / Px, 1f, 1f);         
             tongueTip.localPosition = new Vector3(bodyLen, 0f, 0f);
             tongueTip.localScale = new Vector3(tipLen / (2f * Px), 1f, 1f);
         }
 
-        // Ako igrač nestane (kraj igre) dok je jezik napolju, sve se vraća na početak
         void OnDisable()
         {
             if (tonguePhase == TonguePhase.None) return;
@@ -364,13 +337,11 @@ namespace SkyClimber
             if (tongueRoot != null) tongueRoot.gameObject.SetActive(false);
         }
 
-        // Prašina ispod nogu, iza žabe (vidi DustPuff)
         void SpawnDust()
         {
             DustPuff.Spawn(sr.transform.position + Vector3.down * Px, sr.sharedMaterial, sortingOrder - 1);
         }
 
-        // Žaba gleda u smeru kretanja (na slici gleda desno)
         void UpdateFacing()
         {
             var kb = Keyboard.current;
@@ -384,9 +355,9 @@ namespace SkyClimber
         void UpdateAir(float vy)
         {
             int f;
-            if (vy > stretchSpeed || (vy > 0f && timer < jumpDurations[LaunchFrame])) f = LaunchFrame; // ispružena
-            else if (vy > 0f) f = RiseFrame;                                                          // vrh skoka
-            else f = FallFrame;                                                                       // pad
+            if (vy > stretchSpeed || (vy > 0f && timer < jumpDurations[LaunchFrame])) f = LaunchFrame; 
+            else if (vy > 0f) f = RiseFrame;                                            
+            else f = FallFrame;                            
             Show(jump[f]);
         }
 

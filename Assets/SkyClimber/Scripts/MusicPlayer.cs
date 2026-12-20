@@ -2,11 +2,6 @@ using UnityEngine;
 
 namespace SkyClimber
 {
-    /// <summary>
-    /// Muzika u pozadini: Resources/Audio/music (.wav, .mp3 ili .ogg), vrti se u krug.
-    /// Pravi se sama pri pokretanju igre i ostaje i kada se scena ponovo učita (R / Nova igra),
-    /// pa muzika ne kreće iz početka. Jačina se menja u meniju i pamti (PlayerPrefs).
-    /// </summary>
     public class MusicPlayer : MonoBehaviour
     {
         const string VolumeKey = "SkyClimber_MusicVolume";
@@ -30,7 +25,7 @@ namespace SkyClimber
         {
             if (instance != null) return;
             var clip = Resources.Load<AudioClip>("Audio/music");
-            if (clip == null) return; // nema fajla = nema muzike
+            if (clip == null) return;
 
             var go = new GameObject("Music");
             DontDestroyOnLoad(go);
@@ -40,7 +35,7 @@ namespace SkyClimber
             s.loop = true;
             s.playOnAwake = false;
             s.spatialBlend = 0f;
-            s.ignoreListenerPause = true; // svira i dok je igra pauzirana (meni)
+            s.ignoreListenerPause = true; 
             s.volume = Volume;
             s.Play();
         }

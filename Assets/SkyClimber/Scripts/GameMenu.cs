@@ -4,18 +4,10 @@ using UnityEngine.SceneManagement;
 
 namespace SkyClimber
 {
-    /// <summary>
-    /// Glavni meni (na početku igre) i pauza (taster Esc).
-    /// Crta se preko OnGUI, isto kao skor i životi u GameManager-u.
-    /// Dok je meni otvoren, vreme u igri stoji (Time.timeScale = 0), a zvuci su pauzirani (muzika ne).
-    /// Sam se dodaje na objekat GameManager kada se scena učita, pa ne treba ništa podešavati u sceni.
-    /// </summary>
     public class GameMenu : MonoBehaviour
     {
-        /// <summary>Da li je meni otvoren. Tada žaba i muve ne reaguju na tastere i miš.</summary>
         public static bool IsOpen { get; private set; }
 
-        // Posle "Nova igra" (ili R) ide se pravo u igru, bez glavnog menija
         static bool skipMainMenu;
         public static void SkipNextMainMenu() => skipMainMenu = true;
 
@@ -25,7 +17,6 @@ namespace SkyClimber
 
         GUIStyle titleStyle, textStyle, smallStyle, buttonStyle;
 
-        // Dodaje meni na GameManager posle svakog učitavanja scene (i posle R / Nova igra)
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.BeforeSceneLoad)]
         static void Init()
         {
@@ -50,7 +41,6 @@ namespace SkyClimber
 
         void OnDestroy()
         {
-            // Scena se ponovo učitava: vreme i zvuk moraju da se vrate
             Time.timeScale = 1f;
             AudioListener.pause = false;
             IsOpen = false;
@@ -61,7 +51,7 @@ namespace SkyClimber
             page = p;
             IsOpen = true;
             Time.timeScale = 0f;
-            AudioListener.pause = true; // muzika ima ignoreListenerPause, pa svira i dalje
+            AudioListener.pause = true; 
         }
 
         void Close()
@@ -94,12 +84,11 @@ namespace SkyClimber
             if (page == Page.None) return;
             if (titleStyle == null) MakeStyles();
 
-            GUI.depth = -10; // preko HUD-a
+            GUI.depth = -10; 
             float scale = Screen.height / 720f;
             GUI.matrix = Matrix4x4.Scale(new Vector3(scale, scale, 1f));
             float w = Screen.width / scale, h = 720f;
 
-            // Zatamnjenje preko igre
             GUI.color = new Color(0f, 0f, 0f, page == Page.Main ? 0.7f : 0.6f);
             GUI.DrawTexture(new Rect(0, 0, w, h), Texture2D.whiteTexture);
             GUI.color = Color.white;
@@ -147,9 +136,9 @@ namespace SkyClimber
         {
             var gm = GameManager.Instance;
             Close();
-            if (gm != null) gm.RestartGame();                 // RestartGame zove SkipNextMainMenu()
+            if (gm != null) gm.RestartGame();                 
             else SceneManager.LoadScene(SceneManager.GetActiveScene().buildIndex);
-            skipMainMenu = skipMenu;                          // "Glavni meni" = posle učitavanja pokaži meni
+            skipMainMenu = skipMenu;                         
         }
 
         static void Quit()
@@ -160,8 +149,6 @@ namespace SkyClimber
             Application.Quit();
 #endif
         }
-
-        // ---------- crtanje ----------
 
         void MakeStyles()
         {
@@ -177,7 +164,7 @@ namespace SkyClimber
         void Title(float cx, ref float y, string t)
         {
             GUI.color = new Color(0f, 0f, 0f, 0.6f);
-            GUI.Label(new Rect(cx - 400 + 4, y + 4, 800, 90), t, titleStyle); // senka
+            GUI.Label(new Rect(cx - 400 + 4, y + 4, 800, 90), t, titleStyle); 
             GUI.color = Color.white;
             GUI.Label(new Rect(cx - 400, y, 800, 90), t, titleStyle);
             y += 100;

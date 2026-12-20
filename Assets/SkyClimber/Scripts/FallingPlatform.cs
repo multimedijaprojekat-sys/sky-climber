@@ -3,9 +3,6 @@ using UnityEngine;
 
 namespace SkyClimber
 {
-    /// <summary>
-    /// Platforma koja se zatrese i padne kratko vreme nakon što igrač stane na nju, pa se vrati.
-    /// </summary>
     public class FallingPlatform : MonoBehaviour
     {
         public float delay = 0.6f;
@@ -36,7 +33,7 @@ namespace SkyClimber
         {
             if (triggered) return;
             triggered = true;
-            CollectRenderers(); // ukras (žbunovi, lijane) se dodaje posle Awake, pa ga ovde uključujemo
+            CollectRenderers(); 
             StartCoroutine(FallRoutine());
         }
 

@@ -2,7 +2,6 @@ using UnityEngine;
 
 namespace SkyClimber
 {
-    /// <summary>Kamera prati igrača po visini; boja neba se menja na svakoj kontrolnoj tački (zastavici).</summary>
     [RequireComponent(typeof(Camera))]
     public class CameraFollow : MonoBehaviour
     {
@@ -51,12 +50,11 @@ namespace SkyClimber
             transform.position = new Vector3(transform.position.x, y, transform.position.z);
         }
 
-        /// <summary>Prelaz neba na boju za datu kontrolnu tačku.</summary>
         public void SetSkyStage(int stage)
         {
             if (skyColors.Length == 0) return;
             skyFrom = cam.backgroundColor;
-            skyTo = skyColors[Mathf.Abs(stage) % skyColors.Length]; // boje se smenjuju u krug
+            skyTo = skyColors[Mathf.Abs(stage) % skyColors.Length]; 
             skyT = 0f;
         }
 

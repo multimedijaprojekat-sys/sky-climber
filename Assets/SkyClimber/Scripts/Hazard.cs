@@ -2,7 +2,6 @@ using UnityEngine;
 
 namespace SkyClimber
 {
-    /// <summary>Prepreka (šiljci, testere): dodir vraća igrača na kontrolnu tačku.</summary>
     public class Hazard : MonoBehaviour
     {
         void OnTriggerEnter2D(Collider2D other) => Hit(other);

@@ -3,21 +3,13 @@ using UnityEngine;
 
 namespace SkyClimber
 {
-    /// <summary>
-    /// Kontrolna tačka: kad igrač prođe pored zastavice, tu se vraća posle pada.
-    /// Izgled: animirana crvena zastavica (Resources/Flags/flag_red_0..3) dok nije dostignuta,
-    /// a zelena (flag_green_0..3) kad se aktivira. Ako slike ne postoje, ostaje stara zastavica (štap + pravougaonik).
-    /// </summary>
     public class Checkpoint : MonoBehaviour
     {
-        /// <summary>Sve zastavice koje trenutno postoje (za traku "do sledeće zastavice").</summary>
         public static readonly List<Checkpoint> All = new List<Checkpoint>();
 
         public int index = 1;
         public SpriteRenderer flag;
         public Color activeColor = new Color(0.2f, 0.85f, 0.3f);
-        // Trajanje jedne sličice animacije zastavice (sekunde), kao u Aseprite-u (250 ms).
-        // Namerno nije polje u Inspector-u: scena bi zapamtila staru vrednost i pregazila ovu.
         const float frameTime = 0.25f;
 
         bool activated;
@@ -49,10 +41,6 @@ namespace SkyClimber
             return list.ToArray();
         }
 
-        /// <summary>
-        /// Pravi (ili pronalazi) dete "FlagAnim" i sakriva staru zastavicu (Pole, Flag).
-        /// Poziva se u igri, a i iz editora (SkyClimberSceneSetup), da bi nova zastavica bila sačuvana u sceni.
-        /// </summary>
         public bool BuildVisual()
         {
             red = LoadFrames("Flags/flag_red_");

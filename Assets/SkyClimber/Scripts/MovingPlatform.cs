@@ -2,10 +2,6 @@ using UnityEngine;
 
 namespace SkyClimber
 {
-    /// <summary>
-    /// Pomera objekat napred-nazad između početne tačke i (početna + offset).
-    /// Koristi se za pokretne platforme i pokretne testere.
-    /// </summary>
     [RequireComponent(typeof(Rigidbody2D))]
     public class MovingPlatform : MonoBehaviour
     {

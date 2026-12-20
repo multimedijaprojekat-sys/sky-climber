@@ -3,22 +3,14 @@ using UnityEngine;
 
 namespace SkyClimber
 {
-    /// <summary>
-    /// Izgled platformi iz Resources/Platforms:
-    ///  - "platform" je zelena traka koja se ponavlja po širini platforme (fizika ostaje ista kao ranije),
-    ///  - "bush_0..4" su žbunovi koji se nasumično stavljaju NA platformu,
-    ///  - "vine_0..5" su lijane koje nasumično vise ISPOD platforme.
-    /// Žbunovi i lijane su samo ukras: nemaju kolajder i crtaju se ispred žabe,
-    /// pa žaba izgleda kao da uskoči u žbun. Ne stavljaju se preko šiljaka i testera, da se prepreke vide.
-    /// </summary>
     public static class PlatformSkin
     {
         public const int StripOrder = 2;
-        public const int DecorOrder = 15;      // žaba je na 10, ukras je ispred nje
+        public const int DecorOrder = 15;      
 
-        static readonly Color FillColor = new Color(0.13f, 0.30f, 0.08f);   // ispod trake (debelo tlo)
-        static readonly Color MovingTint = new Color(0.72f, 0.88f, 1f);     // platforma koja se pomera
-        static readonly Color FallingTint = new Color(1f, 0.85f, 0.6f);     // platforma koja otpada
+        static readonly Color FillColor = new Color(0.13f, 0.30f, 0.08f);   
+        static readonly Color MovingTint = new Color(0.72f, 0.88f, 1f);     
+        static readonly Color FallingTint = new Color(1f, 0.85f, 0.6f);     
 
         static Sprite strip;
         static Sprite[] bushes, vines;
@@ -36,18 +28,12 @@ namespace SkyClimber
             return strip != null;
         }
 
-        // ---------------------------------------------------------------- testere
 
         static Sprite sawSprite;
 
-        /// <summary>Da li je objekat testera (prepreka sa okruglim kolajderom i delom "Visual" koji se okreće).</summary>
         public static bool IsSaw(GameObject go) =>
             go.GetComponent<Hazard>() != null && go.GetComponent<CircleCollider2D>() != null && go.transform.Find("Visual") != null;
 
-        /// <summary>
-        /// Menja izgled testere u sliku iz Resources/Saw/saw. Slika ide u deo "Visual" koji već ima Rotator,
-        /// pa se okreće isto kao stara testera. Kolajder i kretanje se ne menjaju.
-        /// </summary>
         public static bool ApplySaw(GameObject saw)
         {
             if (sawSprite == null) sawSprite = Resources.Load<Sprite>("Saw/saw");
@@ -65,7 +51,6 @@ namespace SkyClimber
                 r.enabled = false;
             }
 
-            // Prečnik kao kod stare testere (kolajder je 85% poluprečnika)
             float diameter = col.radius / 0.85f * 2f;
             var sr = NewRenderer("SawSprite", visual, mat, order);
             sr.sprite = sawSprite;
@@ -75,11 +60,9 @@ namespace SkyClimber
             return true;
         }
 
-        // ---------------------------------------------------------------- zidovi (stabla)
 
         static Sprite treeLeft, treeRight;
 
-        /// <summary>Da li je objekat zid nivoa (levi ili desni).</summary>
         public static bool IsWall(GameObject go)
         {
             if (go.name != "Wall") return false;
@@ -87,11 +70,6 @@ namespace SkyClimber
             return col != null && !col.isTrigger && go.GetComponent<SpriteRenderer>() != null;
         }
 
-        /// <summary>
-        /// Menja izgled zida u stablo (Resources/Walls/tree_left za levi, tree_right za desni zid).
-        /// Samo grafika: kolajder zida ostaje isti. Stablo se ponavlja uvis, poravnato po visini sveta,
-        /// pa se delovi zida jedan iznad drugog spajaju bez vidljivog šava.
-        /// </summary>
         public static bool ApplyWall(GameObject wall)
         {
             if (treeLeft == null) treeLeft = Resources.Load<Sprite>("Walls/tree_left");
@@ -134,7 +112,6 @@ namespace SkyClimber
             return list.ToArray();
         }
 
-        /// <summary>Da li je objekat platforma (napravljena preko LevelPieces ili tlo na početku).</summary>
         public static bool IsPlatform(GameObject go)
         {
             string n = go.name;
@@ -147,8 +124,6 @@ namespace SkyClimber
             go.name == "MovingPlatform" ? MovingTint :
             go.name == "FallingPlatform" ? FallingTint : Color.white;
 
-        // Dete koje poništava razvlačenje roditelja (platforma je skalirana na širinu x debljinu),
-        // da bi slike unutra bile u pravim jedinicama i ne bi bile razvučene.
         static Transform UnscaledChild(GameObject platform, string name)
         {
             var t = new GameObject(name).transform;
@@ -169,10 +144,6 @@ namespace SkyClimber
             return sr;
         }
 
-        /// <summary>
-        /// Menja izgled platforme u zelenu traku. Stari kvadrati se samo isključe (fizika se ne menja).
-        /// Vraća false ako slike nisu pronađene (tada ostaje stari izgled).
-        /// </summary>
         public static bool ApplyBase(GameObject platform)
         {
             if (!Load()) return false;
@@ -190,7 +161,6 @@ namespace SkyClimber
             float w = s.x, h = s.y;
             var skin = UnscaledChild(platform, "Skin");
 
-            // Zelena traka na vrhu, ponavlja se po širini
             float stripH = Mathf.Min(h, strip.bounds.size.y);
             var top = NewRenderer("Strip", skin, mat, StripOrder);
             top.sprite = strip;
@@ -200,7 +170,6 @@ namespace SkyClimber
             top.color = tint;
             top.transform.localPosition = new Vector3(0f, h / 2f - stripH / 2f, 0f);
 
-            // Ako je platforma deblja od trake (npr. tlo na početku), ostatak se popuni tamnom zelenom
             if (h > stripH + 0.01f && square != null)
             {
                 var fill = NewRenderer("Fill", skin, mat, StripOrder);
@@ -213,10 +182,6 @@ namespace SkyClimber
             return true;
         }
 
-        /// <summary>
-        /// Nasumično stavlja žbunove na platformu i lijane ispod nje (samo ukras, bez fizike).
-        /// Ako platforma već ima ukras, ne radi ništa (osim ako je redecorate = true).
-        /// </summary>
         public static void Decorate(GameObject platform, bool redecorate = false)
         {
             if (!Load()) return;
@@ -238,19 +203,17 @@ namespace SkyClimber
             float topY = center.y + h / 2f, bottomY = center.y - h / 2f;
             var hazards = CollectHazards();
             var decor = UnscaledChild(platform, "Decor");
-            float px = strip.bounds.size.y / strip.rect.height; // veličina jednog piksela u jedinicama
+            float px = strip.bounds.size.y / strip.rect.height; 
 
-            // Žbunovi na platformi
             if (bushes.Length > 0)
             {
                 int max = Mathf.Clamp(Mathf.RoundToInt(w / 1.3f), 1, 4);
                 int count = Random.Range(0, max + 1);
-                var used = new List<Vector2>(); // zauzeti delovi platforme (od, do)
+                var used = new List<Vector2>(); 
                 for (int i = 0, tries = 0; i < count && tries < 20; tries++)
                 {
                     var sprite = bushes[Random.Range(0, bushes.Length)];
                     float bw = sprite.bounds.size.x, bh = sprite.bounds.size.y;
-                    // Centar žbuna na platformi; ponekad malo viri preko ivice
                     float x = Random.Range(-w / 2f + bw * 0.2f, w / 2f - bw * 0.2f);
                     float from = x - bw / 2f, to = x + bw / 2f;
                     if (Overlaps(used, from + bw * 0.25f, to - bw * 0.25f)) continue;
@@ -261,13 +224,12 @@ namespace SkyClimber
                     sr.sprite = sprite;
                     sr.flipX = Random.value < 0.5f;
                     sr.color = tint;
-                    sr.transform.localPosition = new Vector3(x, h / 2f - px, 0f); // malo uronjen u traku
+                    sr.transform.localPosition = new Vector3(x, h / 2f - px, 0f); 
                     used.Add(new Vector2(from, to));
                     i++;
                 }
             }
 
-            // Lijane ispod platforme (ne ispod debelog tla na početku)
             if (vines.Length > 0 && h <= 1f)
             {
                 int max = Mathf.Clamp(Mathf.RoundToInt(w / 1.1f), 1, 4);
@@ -286,7 +248,7 @@ namespace SkyClimber
                     sr.sprite = sprite;
                     sr.flipX = Random.value < 0.5f;
                     sr.color = tint;
-                    sr.transform.localPosition = new Vector3(x, -h / 2f + px, 0f); // okačena o dno trake
+                    sr.transform.localPosition = new Vector3(x, -h / 2f + px, 0f); 
                     used.Add(new Vector2(x - vw / 2f, x + vw / 2f));
                     i++;
                 }
@@ -307,7 +269,6 @@ namespace SkyClimber
             return false;
         }
 
-        // Pravougaonici šiljaka i testera (sa celom putanjom ako se pomeraju)
         static List<Rect> CollectHazards()
         {
             var list = new List<Rect>();
@@ -333,7 +294,6 @@ namespace SkyClimber
             return list;
         }
 
-        /// <summary>Sređuje sve platforme u sceni koje još nemaju novi izgled.</summary>
         public static int SkinAllInScene(bool decorate, bool redecorate = false)
         {
             int n = 0;
@@ -354,7 +314,6 @@ namespace SkyClimber
             return n;
         }
 
-        // Platforme koje su sačuvane u sceni dobijaju novi izgled i kada igra krene (ako to editor već nije uradio)
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterSceneLoad)]
         static void SkinSceneOnPlay() => SkinAllInScene(false);
     }

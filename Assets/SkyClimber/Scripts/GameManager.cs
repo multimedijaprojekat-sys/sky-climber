@@ -6,13 +6,6 @@ using UnityEngine.SceneManagement;
 
 namespace SkyClimber
 {
-    /// <summary>
-    /// Endless režim: nema kraja, cilj je popeti se što više.
-    /// Životi, kontrolne tačke, pad, visina/rekord, skor i HUD.
-    /// Pad ispod poslednje kontrolne tačke = gubi se život i vraća se na tačku.
-    /// Kad nestane života, igra je gotova (R = nova igra).
-    /// Skor = 1 poen po metru penjanja (najveća dostignuta visina) + 5 poena za svaku uhvaćenu muvu.
-    /// </summary>
     public class GameManager : MonoBehaviour
     {
         public static GameManager Instance { get; private set; }
@@ -42,12 +35,10 @@ namespace SkyClimber
         float messageTimer;
         GUIStyle hudStyle, bigStyle, smallStyle, boxStyle, popupStyle, barLabelStyle;
 
-        // Plutajući "+5" iznad uhvaćene muve
         struct Popup { public Vector3 worldPos; public string text; public float time; }
         readonly List<Popup> popups = new List<Popup>();
 
         public bool IsPlaying => !gameOver;
-        /// <summary>Ukupan skor: metri (najveća visina) + poeni od muva.</summary>
         public int Score => Mathf.FloorToInt(maxHeight) + flyPoints;
         public int CheckpointIndex => checkpointIndex;
         public float CheckpointY => checkpointY;
@@ -147,7 +138,7 @@ namespace SkyClimber
         public void RestartGame()
         {
             SaveBest();
-            GameMenu.SkipNextMainMenu(); // nova igra kreće odmah, bez glavnog menija
+            GameMenu.SkipNextMainMenu(); 
             SceneManager.LoadScene(SceneManager.GetActiveScene().buildIndex);
         }
 
@@ -157,7 +148,6 @@ namespace SkyClimber
             messageTimer = seconds;
         }
 
-        // Najbliža sledeća zastavica iznad poslednje dostignute
         Checkpoint NextCheckpoint()
         {
             Checkpoint best = null;
@@ -180,7 +170,7 @@ namespace SkyClimber
                 float x = sp.x / scale, y = (Screen.height - sp.y) / scale;
                 float size = 1f + 0.3f * Mathf.Sin(Mathf.Min(1f, u * 4f) * Mathf.PI); // malo "iskoči"
                 popupStyle.fontSize = Mathf.RoundToInt(40 * size);
-                GUI.color = new Color(0f, 0f, 0f, 0.6f * (1f - u));               // senka
+                GUI.color = new Color(0f, 0f, 0f, 0.6f * (1f - u));              
                 GUI.Label(new Rect(x - 118, y - 28, 240, 60), p.text, popupStyle);
                 GUI.color = new Color(1f, 0.9f, 0.25f, 1f - u * u);
                 GUI.Label(new Rect(x - 120, y - 30, 240, 60), p.text, popupStyle);
@@ -219,7 +209,6 @@ namespace SkyClimber
 
             DrawPopups(scale);
 
-            // Traka sa strane: koliko je ostalo do sledeće zastavice
             var next = NextCheckpoint();
             float progress = 0f, remaining = 0f;
             if (next != null)
@@ -235,7 +224,7 @@ namespace SkyClimber
             GUI.color = new Color(0.3f, 0.9f, 0.4f);
             GUI.DrawTexture(new Rect(w - 37, 60 + 397 * (1f - progress), 14, 397 * progress), Texture2D.whiteTexture);
             GUI.color = new Color(0.9f, 0.2f, 0.2f);
-            GUI.DrawTexture(new Rect(w - 44, 52, 28, 8), Texture2D.whiteTexture); // "zastavica" na vrhu trake
+            GUI.DrawTexture(new Rect(w - 44, 52, 28, 8), Texture2D.whiteTexture); 
             GUI.color = Color.white;
 
             GUI.Label(new Rect(0, h - 40, w, 30), "A - levo    D - desno    SPACE - skok    DESNI KLIK - uhvati muvu    R - ispočetka    ESC - pauza", smallStyle);

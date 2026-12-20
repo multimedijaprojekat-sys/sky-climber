@@ -4,9 +4,6 @@ using UnityEngine.InputSystem;
 
 namespace SkyClimber
 {
-    /// <summary>
-    /// Kretanje igrača: A = levo, D = desno, SPACE = skok.
-    /// </summary>
     [RequireComponent(typeof(Rigidbody2D), typeof(BoxCollider2D))]
     public class PlayerController : MonoBehaviour
     {
@@ -52,7 +49,7 @@ namespace SkyClimber
         bool jumpReleased;
         MovingPlatform currentPlatform;
         AudioSource audioSource;
-        AudioClip[] jumpClips; // jedan se nasumično bira pri svakom skoku
+        AudioClip[] jumpClips; 
 
         void Awake()
         {
@@ -63,7 +60,7 @@ namespace SkyClimber
             audioSource = GetComponent<AudioSource>();
             if (audioSource == null) audioSource = gameObject.AddComponent<AudioSource>();
             audioSource.playOnAwake = false;
-            audioSource.spatialBlend = 0f; // 2D zvuk
+            audioSource.spatialBlend = 0f; 
             if (jumpSound != null) jumpClips = new[] { jumpSound };
             else jumpClips = LoadJumpClips();
             if (jumpClips.Length == 0)
@@ -72,7 +69,6 @@ namespace SkyClimber
                     : FrogSoundSynth.CreateFrogJump() };
         }
 
-        // Kreketi iz Resources/Audio: frog_jump_0, frog_jump_1, ...
         static AudioClip[] LoadJumpClips()
         {
             var list = new List<AudioClip>();
@@ -102,11 +98,11 @@ namespace SkyClimber
             }
 
             float x = 0f;
-            if (kb.aKey.isPressed) x -= 1f;   // A -> levo
-            if (kb.dKey.isPressed) x += 1f;   // D -> desno
+            if (kb.aKey.isPressed) x -= 1f;  
+            if (kb.dKey.isPressed) x += 1f;  
             moveInput = x;
 
-            if (kb.spaceKey.wasPressedThisFrame) lastJumpPressedTime = Time.time;  // SPACE -> skok
+            if (kb.spaceKey.wasPressedThisFrame) lastJumpPressedTime = Time.time; 
             if (kb.spaceKey.wasReleasedThisFrame) jumpReleased = true;
 
             if (eyes != null && x != 0f)
@@ -121,12 +117,10 @@ namespace SkyClimber
             Vector2 vel = rb.linearVelocity;
             Vector2 platformVel = (IsGrounded && currentPlatform != null) ? currentPlatform.Velocity : Vector2.zero;
 
-            // Horizontalno kretanje (sopstvena brzina + brzina platforme na kojoj stoji)
             float accel = IsGrounded ? groundAcceleration : airAcceleration;
             selfVelX = Mathf.MoveTowards(selfVelX, moveInput * moveSpeed, accel * dt);
             vel.x = selfVelX + platformVel.x;
 
-            // Skok (sa "coyote time" i baferom)
             bool jumped = false;
             if (Time.time - lastJumpPressedTime <= jumpBufferTime && Time.time - lastGroundedTime <= coyoteTime)
             {
@@ -142,7 +136,6 @@ namespace SkyClimber
                 vel.y *= jumpCutMultiplier;
             jumpReleased = false;
 
-            // Prati platformu koja se spušta, da lik ne "poskakuje"
             if (IsGrounded && !jumped && platformVel.y < 0f)
                 vel.y = platformVel.y;
 

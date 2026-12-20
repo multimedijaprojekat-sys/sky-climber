@@ -2,11 +2,6 @@ using UnityEngine;
 
 namespace SkyClimber
 {
-    /// <summary>
-    /// Mali oblačić prašine ispod nogu žabe pri skoku i doskoku.
-    /// Sličice: Resources/Dust (dust_0..3). Odigra se jednom i nestane.
-    /// Pravi ga FrogVisual pozivom DustPuff.Spawn(...).
-    /// </summary>
     public class DustPuff : MonoBehaviour
     {
         const float FrameTime = 0.06f;
